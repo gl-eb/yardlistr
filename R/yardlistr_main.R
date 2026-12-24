@@ -219,7 +219,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
 
   # define common theme used for all plots if user has not set global theme
   no_theme_set <- all.equal(ggplot2::theme_get(), ggplot2::theme_grey())
-  if (is.logical(no_theme_set) & isTRUE(no_theme_set)) {
+  if (is.logical(no_theme_set) && isTRUE(no_theme_set)) {
     ggplot2::theme_light(13) |> ggplot2::theme_set()
   }
 
