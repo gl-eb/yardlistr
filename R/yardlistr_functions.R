@@ -88,9 +88,9 @@ clean_ebird_data <- function(file_data, location, call = rlang::caller_env()) {
       "taxon" = "Taxonomic Order",
       "complete" = "All Obs Reported"
     ) |>
-    filter(
-      !stringr::str_detect(.data$scientific, "sp.") & # filter out spuhs
-        !stringr::str_detect(.data$scientific, "/") # filter out slashes
+    dplyr::filter_out(
+      stringr::str_detect(.data$scientific, "sp.") | # filter out spuhs
+        stringr::str_detect(.data$scientific, "/") # filter out slashes
     ) |>
     tidyr::drop_na(tidyselect::any_of(c("Date", "Time"))) |>
     tidyr::unite("datetime", "Date":"Time", sep = " ") |>
@@ -101,10 +101,9 @@ clean_ebird_data <- function(file_data, location, call = rlang::caller_env()) {
       week = lubridate::isoweek(.data$datetime),
       tetrad = tetrad(.data$datetime),
       month = lubridate::month(.data$datetime),
-      scientific = stringr::str_replace(.data$scientific, "^", "("),
-      scientific = stringr::str_replace(.data$scientific, "$", ")")
+      scientific = stringr::str_replace(.data$scientific, " \\(.*\\)", ""),
+      species = stringr::str_glue("{.data$common} \u2014 *{.data$scientific}*")
     ) |>
-    tidyr::unite("species", c("common", "scientific"), sep = " ") |>
     tidyr::unite("month_tetrad", c("month", "tetrad"), remove = FALSE)
 }
 

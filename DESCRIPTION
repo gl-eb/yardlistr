@@ -19,6 +19,7 @@ Imports:
     forcats,
     fs,
     ggplot2 (>= 4.0.0),
+    ggtext,
     glebrt (>= 0.4.0.9000),
     glue,
     lifecycle,

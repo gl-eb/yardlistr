@@ -118,7 +118,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
       values_from = "frequency"
     ) |>
     tibble::add_column(
-      species = c("Checklists"),
+      species = c("**Checklists**"),
       taxon = c(0)
     ) |>
     dplyr::relocate(
@@ -376,7 +376,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
       ),
       legend.position = "right",
       axis.ticks = element_blank(),
-      axis.text = ggplot2::element_text(color = clr_text),
+      axis.text.y = ggtext::element_markdown(colour = clr_text),
       axis.text.x = element_blank(),
       axis.title = element_blank()
     )
@@ -422,6 +422,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
       plot.subtitle = ggplot2::element_text(hjust = 1),
       panel.grid = element_blank(),
       axis.title = element_blank(),
+      axis.text.y = ggtext::element_markdown(colour = clr_text),
       axis.ticks.y = element_blank()
     )
   ggplot2::ggsave(
