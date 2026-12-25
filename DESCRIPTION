@@ -32,8 +32,7 @@ Imports:
     stringr,
     tibble,
     tidyr,
-    tidyselect,
-    viridisLite
+    tidyselect
 Suggests:
     knitr,
     rmarkdown,

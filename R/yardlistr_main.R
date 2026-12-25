@@ -214,9 +214,6 @@ yardlistr <- function(location, dir_dat, dir_img) {
 
   # plotting parameters -----------------------------------------------------
 
-  # custom color for plot elements
-  clr <- viridisLite::mako(1, begin = 0.7)
-
   # define common theme used for all plots if user has not set global theme
   no_theme_set <- all.equal(ggplot2::theme_get(), ggplot2::theme_grey())
   if (is.logical(no_theme_set) && isTRUE(no_theme_set)) {
@@ -224,7 +221,16 @@ yardlistr <- function(location, dir_dat, dir_img) {
   }
 
   # get text color from theme
-  clr_text <- ggplot2::theme_get() |> purrr::pluck("axis.text", "colour")
+  plot_theme <- ggplot2::theme_get()
+  clr_text <- purrr::pluck(plot_theme, "axis.text", "colour")
+
+  # get continuous coulour palette from theme
+  plt <- purrr::pluck(plot_theme, "palette.colour.continuous")
+  if (rlang::is_function(plt)) {
+    clrs <- plt(255)
+  } else {
+    clrs <- plt
+  }
 
   # height of plot upon export scales with number of species
   plot_height <- max(10, round(dim(yardlist)[1] / 10) * 5)
@@ -237,7 +243,10 @@ yardlistr <- function(location, dir_dat, dir_img) {
 
   plot_count_time <- yardcount |>
     ggplot2::ggplot(aes(x = .data$datetime, y = .data$species_num)) +
-    ggplot2::geom_step(linewidth = 1, color = clr) +
+    ggplot2::geom_step(
+      aes(colour = ggplot2::from_theme(accent)),
+      linewidth = 1
+    ) +
     ggplot2::scale_y_continuous(
       breaks = glebrt::breaks_limits(yardcount$species_num)
     ) +
@@ -265,7 +274,10 @@ yardlistr <- function(location, dir_dat, dir_img) {
 
   plot_count_lists <- yardcount |>
     ggplot2::ggplot(aes(x = .data$observation, y = .data$species_num)) +
-    ggplot2::geom_step(linewidth = 1, color = clr) +
+    ggplot2::geom_step(
+      aes(colour = ggplot2::from_theme(accent)),
+      linewidth = 1
+    ) +
     ggplot2::scale_x_continuous(
       breaks = glebrt::breaks_limits(c(0, yardcount$observation))
     ) +
@@ -302,7 +314,6 @@ yardlistr <- function(location, dir_dat, dir_img) {
       boundary = lubridate::hms("00:00:00"),
       closed = "left",
       binwidth = lubridate::hours(1),
-      fill = clr,
       color = "grey13"
     ) +
     ggplot2::scale_x_time(
@@ -352,11 +363,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
     ggplot2::geom_raster() +
     ggplot2::scale_x_continuous(expand = c(0, 0)) +
     ggplot2::scale_y_discrete(expand = c(0, 0)) +
-    ggplot2::scale_fill_viridis_c(
-      option = "mako",
-      na.value = "#00000000",
-      direction = -1
-    ) +
+    ggplot2::scale_fill_gradientn(colours = clrs, na.value = "transparent") +
     ggplot2::labs(
       x = "Tetrad",
       fill = "Frequency",
@@ -407,7 +414,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
       labels = scales::percent,
       expand = ggplot2::expansion(mult = c(0, 0.05))
     ) +
-    ggplot2::geom_col(fill = clr) +
+    ggplot2::geom_col() +
     ggplot2::geom_text(
       aes(label = scales::label_percent(accuracy = 0.01)(.data$frequency)),
       nudge_x = 0.1,

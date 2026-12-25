@@ -1,7 +1,8 @@
 # yardlistr (development version)
 
-- Set minimum version number of ggplot2 to 4.0.0
-- Change how species names are printed on plot axes
+- Use ggplot2 ≥ 4.0.0
+  - Change how species names are printed on plot axes
+  - Use colours from global ggplot2 theme
 
 # yardlistr 0.3.1
 

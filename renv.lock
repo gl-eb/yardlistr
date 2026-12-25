@@ -1485,7 +1485,7 @@
     },
     "glebrt": {
       "Package": "glebrt",
-      "Version": "0.8.0",
+      "Version": "0.8.0.9000",
       "Source": "GitHub",
       "Type": "Package",
       "Title": "Gleb Ebert's Commonly Used Functions",
@@ -1496,11 +1496,10 @@
       "LazyData": "true",
       "URL": "https://github.com/gl-eb/glebrt",
       "BugReports": "https://github.com/gl-eb/glebrt/issues",
-      "RoxygenNote": "7.3.3",
       "Imports": [
         "cli",
         "dplyr",
-        "ggplot2",
+        "ggplot2 (>= 4.0.0)",
         "purrr",
         "rlang",
         "scales",
@@ -1518,14 +1517,15 @@
         "withr"
       ],
       "Config/testthat/edition": "3",
+      "Config/roxygen2/version": "8.1.2",
       "Author": "Gleb G. Ebert [aut, cre, cph] (ORCID: <https://orcid.org/0000-0002-7734-3824>)",
       "Maintainer": "Gleb G. Ebert <dev@gl-eb.me>",
       "RemoteType": "github",
-      "RemoteHost": "api.github.com",
       "RemoteUsername": "gl-eb",
       "RemoteRepo": "glebrt",
       "RemoteRef": "main",
-      "RemoteSha": "8e35da82aea1a48c2ed8c7646f1b7dbc7699f932"
+      "RemoteSha": "a948dffb71a1547c408f7339bf11a9c9cf8c91a6",
+      "RemoteHost": "api.github.com"
     },
     "glue": {
       "Package": "glue",
