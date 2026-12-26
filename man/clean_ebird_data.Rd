@@ -2,15 +2,13 @@
 % Please edit documentation in R/yardlistr_functions.R
 \name{clean_ebird_data}
 \alias{clean_ebird_data}
-\title{Extract eBird data for specified location}
+\title{Clean raw data as extracted from eBird file}
 \usage{
-clean_ebird_data(file_data, location, call = rlang::caller_env())
+clean_ebird_data(dat_ebird, call = rlang::caller_env())
 }
 \arguments{
-\item{file_data}{Path to csv file containing eBird data}
-
-\item{location}{A string containing the exact name of the location
-to extract from the data set}
+\item{dat_ebird}{(data.table) Table containing raw data read from
+eBird export file}
 
 \item{call}{The environment from which the function is called}
 }
@@ -18,5 +16,5 @@ to extract from the data set}
 Tibble in tidy data format
 }
 \description{
-Extract eBird data for specified location
+Clean raw data as extracted from eBird file
 }

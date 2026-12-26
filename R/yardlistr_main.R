@@ -1,45 +1,105 @@
 #' Main yardlistr functions for reading, analysing and plotting eBird data
 #'
-#' @param location (character) Name of location as it appears in eBird data
-#' @param dir_dat (character) Relative or absolute path to directory containing
-#' eBird data
+#' @param locations (character, list) Character vector or list of locations
+#' to be processed. If named, names will be used in plots instead of the strings
+#' found in the data.
+#' @param file_dat,dir_dat (character) Path to csv file exported from eBird or
+#' folder containing at least one such file.
+#'
+#' Either `file_dat` or `dir_dat` have to be provided.
+#' The former takes takes precedence over the latter if both arguments are set.
 #' @param dir_img (character) Relative or absolute path to directory to which
 #' plots should be saved
 #'
-#' @return A list containing the tibbles used to generate plots
+#' @return A list containing the tibbles used to generate plots for
+#' each location
 #' @export
 #'
 #' @examples
 #' \dontrun{
-#'   yardlistr("My Location", "./Data", "./Plots")
+#'   yardlistr(
+#'     locations = "My Location",
+#'     dir_dat = "./Data",
+#'     dir_img = "./Plots"
+#'   )
 #' }
-yardlistr <- function(location, dir_dat, dir_img) {
-  # file system -------------------------------------------------------------
+yardlistr <- function(locations, file_dat = NULL, dir_dat = NULL, dir_img) {
+  if (!rlang::is_character(locations) && !rlang::is_list(locations)) {
+    cli::cli_abort(c(
+      "!" = "{.arg locations} has to be of class {.cls list} or {.cls character}",
+      "x" = "You provided {.cls {class(locations)}}"
+    ))
+  }
 
-  # set data directories
-  dir_dat <- dir_dat |> fs::as_fs_path()
+  # select file for data import
+  if (rlang::is_null(file_dat)) {
+    if (rlang::is_null(dir_dat)) {
+      cli::cli_abort(c(
+        "x" = "Either {.arg file_dat} or {arg. dir_dat} have to be set."
+      ))
+    } else {
+      dir_dat <- dir_dat |> fs::as_fs_path()
+      if (!(fs::dir_exists(dir_dat))) {
+        cli::cli_abort(c(
+          "x" = "Input directory does not exist: {.file {dir_dat}}"
+        ))
+      }
+      file_dat <- fs::dir_ls(dir_dat, type = "file", glob = "*.csv") |>
+        utils::tail(n = 1)
+    }
+  } else {
+    file_dat <- file_dat |> fs::as_fs_path()
+  }
+
+  # create output directory if necessary
   dir_img <- dir_img |> fs::as_fs_path()
-
-  # check file paths
-  check_dir_exists(dir_dat)
   if (!fs::dir_exists(dir_img)) {
     fs::dir_create(dir_img)
   }
 
-  # select file for data import
-  file_data <- select_file(dir_dat)
+  # import ebird data
+  dat_ebird <- file_dat |>
+    readr::read_csv(show_col_types = FALSE) |>
+    clean_ebird_data() |>
+    suppressWarnings()
 
+  # loop through locations and run analysis pipeline on them one by one
+  lst_data <- locations |>
+    purrr::map(\(loc) dat_ebird |> filter(.data$location == loc)) |>
+    purrr::imap(
+      \(dat, name) {
+        process_yardlist(
+          dat_location = dat,
+          location = name,
+          dir_img = dir_img
+        )
+      }
+    )
+}
+
+#' Process a single location from the eBird export file
+#'
+#' @param dat_location (data.table) Table containing cleaned eBird data
+#' for a single location
+#' @param location A string containing the exact name of the location
+#' @param dir_img (character) Relative or absolute path to directory to which
+#' plots should be saved
+#'
+#' @return A list containing the tibbles used to generate individual plots
+#'
+#' @keywords internal
+process_yardlist <- function(dat_location, location, dir_img) {
   # basic data wrangling ----------------------------------------------------
 
-  # import and clean ebird data
-  dat <- clean_ebird_data(file_data, location)
+  if (length(dat_location$location) == 0) {
+    cli::cli_abort("Location {.val {location}} not found in eBird data")
+  }
 
   # inform user about data import and analysis
-  cli::cli_alert_success("Imported Data from {.file {file_data}}")
   cli::cli_alert_info("Analyzing data for {.strong {location}}")
 
   # list of unique checklist
-  checklists <- dat |>
+  checklists <- dat_location |>
     select("datetime", "complete") |>
     dplyr::distinct()
   complete <- checklists |>
@@ -63,7 +123,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
   # loop through checklists and calculate number of new species
   for (i in seq_len(dim(checklists)[1])) {
     # get list of species' at current timepoint
-    current_species <- dat |>
+    current_species <- dat_location |>
       filter(.data$datetime == tibble::deframe(checklists[i, "datetime"])) |>
       select(c("species", "taxon")) |>
       dplyr::distinct()
@@ -95,7 +155,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
     tidyr::unite("month_tetrad", c("month", "tetrad"), remove = FALSE)
 
   # count checklists for each timeunit
-  checklists_per_timeunit <- dat |>
+  checklists_per_timeunit <- dat_location |>
     select("datetime", "month_tetrad") |>
     dplyr::group_by(.data$month_tetrad) |>
     dplyr::distinct() |>
@@ -141,7 +201,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
   # loop through all timeunits and tally bird sightings
   for (i in seq_along(timeunits$month_tetrad)) {
     # filter out current timeunits's data
-    dat_timeunit <- dat |>
+    dat_timeunit <- dat_location |>
       filter(
         .data$month_tetrad == tibble::deframe(timeunits[i, "month_tetrad"])
       )
@@ -149,7 +209,9 @@ yardlistr <- function(location, dir_dat, dir_img) {
     # count number of checklists during timeunit
     n_checklists <- dat_timeunit |>
       select("datetime") |>
-      unique_values() |>
+      dplyr::distinct() |>
+      tibble::deframe() |>
+      sort() |>
       length()
 
     # normalize species frequency to checklist number
@@ -197,7 +259,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
   # frequency ranking -------------------------------------------------------
 
   # get overall frequency
-  frequency_year <- dat |>
+  frequency_year <- dat_location |>
     filter(complete == 1) |>
     dplyr::count(.data$species, .data$taxon) |>
     dplyr::full_join(yardlist, by = dplyr::join_by("species", "taxon")) |>
