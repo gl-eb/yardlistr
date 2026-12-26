@@ -141,9 +141,6 @@ process_yardlist <- function(dat_location, location, dir_img) {
     cli::cli_abort("Location {.val {location}} not found in eBird data")
   }
 
-  # inform user about data import and analysis
-  cli::cli_alert_info("Analyzing data for {.strong {location}}")
-
   # list of unique checklist
   checklists <- dat_location |>
     select("datetime", "complete") |>
@@ -554,7 +551,8 @@ process_yardlist <- function(dat_location, location, dir_img) {
     dpi = 300
   )
 
-  cli::cli_alert_success("Saved plots to {.file {dir_img}}")
+  # inform user about data import and analysis
+  cli::cli_alert_success("Analysed data for {.strong {location}}")
 
   # return tibbles used for plotting
   list_plot_data <- list(
