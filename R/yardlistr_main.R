@@ -416,9 +416,9 @@ process_yardlist <- function(dat_location, location, dir_img) {
     ggplot2::ggplot(aes(x = .data$time)) +
     ggplot2::stat_bin(
       geom = "bar",
-      boundary = lubridate::hms("00:00:00"),
+      boundary = 0,
       closed = "left",
-      binwidth = lubridate::hours(1),
+      binwidth = 3600,
       color = "grey13"
     ) +
     ggplot2::scale_x_time(
