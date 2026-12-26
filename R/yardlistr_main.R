@@ -3,6 +3,9 @@
 #' @param locations (character, list) Character vector or list of locations
 #' to be processed. If named, names will be used in plots instead of the strings
 #' found in the data.
+#'
+#' If no locations are provided, yardlistr will automatically select
+#' the top three most frequented locations from data for analysis.
 #' @param file_dat,dir_dat (character) Path to csv file exported from eBird or
 #' folder containing at least one such file.
 #'
@@ -10,6 +13,8 @@
 #' The former takes takes precedence over the latter if both arguments are set.
 #' @param dir_img (character) Relative or absolute path to directory to which
 #' plots should be saved
+#' @param suggest (logical) Print table of 10 most frequented locations
+#' as suggestion for analysis
 #'
 #' @return A list containing the tibbles used to generate plots for
 #' each location
@@ -23,11 +28,23 @@
 #'     dir_img = "./Plots"
 #'   )
 #' }
-yardlistr <- function(locations, file_dat = NULL, dir_dat = NULL, dir_img) {
+yardlistr <- function(
+  locations = NULL,
+  file_dat = NULL,
+  dir_dat = NULL,
+  dir_img = fs::path("plots"),
+  suggest = TRUE
+) {
   if (!rlang::is_character(locations) && !rlang::is_list(locations)) {
     cli::cli_abort(c(
       "!" = "{.arg locations} has to be of class {.cls list} or {.cls character}",
       "x" = "You provided {.cls {class(locations)}}"
+    ))
+  }
+  if (!rlang::is_logical(suggest)) {
+    cli::cli_abort(c(
+      "!" = "{.arg suggest} has to be {.cls logical}",
+      "x" = "You provided {.cls {class(suggest)}"
     ))
   }
 
@@ -62,6 +79,35 @@ yardlistr <- function(locations, file_dat = NULL, dir_dat = NULL, dir_img) {
     readr::read_csv(show_col_types = FALSE) |>
     clean_ebird_data() |>
     suppressWarnings()
+
+  # print most frequented locations and select them for analysis
+  # if user doesn not provide locations
+  if (suggest || rlang::is_null(locations)) {
+    dat_suggestions <- dat_ebird |>
+      filter(.data$complete) |>
+      dplyr::distinct(.data$location, .data$datetime) |>
+      dplyr::count(.data$location, name = "checklists") |>
+      dplyr::arrange(-.data$checklists) |>
+      filter(.data$checklists >= 20) |>
+      utils::head(10)
+
+    cli::cli_rule(left = "{.pkg yardlistr} suggestions")
+    print(dat_suggestions)
+
+    if (rlang::is_null(locations)) {
+      cli::cli_inform(c(
+        "!" = paste(
+          "Analysing top three most frequented locations",
+          "because no locations were provided."
+        )
+      ))
+      locations <- dat_suggestions |>
+        utils::head(3) |>
+        dplyr::pull(.data$location)
+    }
+  }
+
+  cli::cli_rule(left = "{.pkg yardlistr} analysis")
 
   # loop through locations and run analysis pipeline on them one by one
   lst_data <- locations |>

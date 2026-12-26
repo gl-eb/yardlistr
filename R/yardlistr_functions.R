@@ -71,7 +71,8 @@ clean_ebird_data <- function(dat_ebird, call = rlang::caller_env()) {
       tetrad = tetrad(.data$datetime),
       month = lubridate::month(.data$datetime),
       scientific = stringr::str_replace(.data$scientific, " \\(.*\\)", ""),
-      species = stringr::str_glue("{.data$common} \u2014 *{.data$scientific}*")
+      species = stringr::str_glue("{.data$common} \u2014 *{.data$scientific}*"),
+      complete = as.logical(.data$complete)
     ) |>
     tidyr::unite("month_tetrad", c("month", "tetrad"), remove = FALSE)
 }
