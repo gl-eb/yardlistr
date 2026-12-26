@@ -4,10 +4,12 @@
   - `locations` can now be a list or vector of location names. If named, names are used in output
   - The path to a data file can now be passed directly using `file_dat` instead of a directory using `dir_dat`
   - Suggest
-- Use ggplot2 ≥ 4.0.0
+- Plotting
+  - Use ggplot2 ≥ 4.0.0
   - Change how species names are printed on plot axes
   - Use colours from global ggplot2 theme
-- Fix time of day histogram
+  - Improve how plot dimensions are determined
+  - Fix time of day histogram
 
 # yardlistr 0.3.1
 

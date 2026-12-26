@@ -337,8 +337,16 @@ process_yardlist <- function(dat_location, location, dir_img) {
     clrs <- plt
   }
 
-  # height of plot upon export scales with number of species
-  plot_height <- max(10, round(dim(yardlist)[1] / 10) * 5)
+  # plot dimensions in pixels, some of which scale with data
+  plot_height <- 1500
+  plot_height_species <- 330 + 50 * nrow(yardlist)
+  plot_width <- 2400
+  max_label_length <- yardlist |>
+    dplyr::pull(.data$species) |>
+    as.character() |>
+    stringr::str_length() |>
+    max()
+  plot_width_species <- max_label_length * 24
 
   # short location name for file names
   location_short <- stringr::str_split(location, stringr::boundary("word")) |>
@@ -371,9 +379,9 @@ process_yardlist <- function(dat_location, location, dir_img) {
     ),
     plot = plot_count_time,
     device = ragg::agg_png,
-    width = 20,
-    height = 12.5,
-    units = "cm",
+    width = plot_width,
+    height = plot_height,
+    units = "px",
     dpi = 300
   )
 
@@ -405,9 +413,9 @@ process_yardlist <- function(dat_location, location, dir_img) {
     ),
     plot = plot_count_lists,
     device = ragg::agg_png,
-    width = 20,
-    height = 12.5,
-    units = "cm",
+    width = plot_width,
+    height = plot_height,
+    units = "px",
     dpi = 300
   )
 
@@ -445,9 +453,9 @@ process_yardlist <- function(dat_location, location, dir_img) {
     ),
     plot = plot_time_of_day,
     device = ragg::agg_png,
-    width = 20,
-    height = 12.5,
-    units = "cm",
+    width = plot_width,
+    height = plot_height,
+    units = "px",
     dpi = 300
   )
 
@@ -500,9 +508,9 @@ process_yardlist <- function(dat_location, location, dir_img) {
     ),
     plot = plot_heatmap,
     device = ragg::agg_png,
-    width = 25,
-    height = plot_height,
-    units = "cm",
+    width = 1600 + plot_width_species,
+    height = plot_height_species,
+    units = "px",
     dpi = 300
   )
 
@@ -545,9 +553,9 @@ process_yardlist <- function(dat_location, location, dir_img) {
     ),
     plot = plot_frequency,
     device = ragg::agg_png,
-    width = 20,
-    height = plot_height,
-    units = "cm",
+    width = 1300 + plot_width_species,
+    height = plot_height_species,
+    units = "px",
     dpi = 300
   )
 
