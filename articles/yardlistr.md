@@ -1,12 +1,16 @@
 # Using yardlistr
 
-## File Organization
+## eBird Data
 
 First of all, you will need to [export your eBird
 data](https://ebird.org/downloadMyData). You will receive an email with
-a zip file. When extracted, your data will be in comma-separated format
-(.csv). Yardlistr will always choose the last .csv file in the data
-directory in ascending alphanumeric order.
+a zip file, which contains your data in a comma-separated file (.csv).
+
+You can either directly point
+[`yardlistr::yardlistr()`](https://www.gl-eb.me/yardlistr/reference/yardlistr.md)
+to the `csv` file using the `file_dat` argument, or the last .csv file
+in the provided data directory (`dir_dat`) in ascending alphanumeric
+order will be chosen.
 
 This example illustrates file selection. Say you have the following
 three files in your data directory:
@@ -20,32 +24,33 @@ will thus be used by yardlistr.
 
 ## Plotting Data
 
-Once your folder structure is set up, you can run yardlistr. The
-location name must be exactly the same as on eBird.
+Once your data is in place, you can run yardlistr. The location name
+must be exactly the same as on eBird, but if your location vector or
+list has names, those will be used to refer to locations in plots.
 
 ``` r
 
 library(yardlistr)
 
-yardlistr("My Location", "path/to/data_directory", "path/to/output_directory")
+yardlistr(
+  locations = c(
+     "Gleb's Yard" = "My Yard, City",
+     "Gleb's Local Park" = "Local Park, City"
+  ),
+  file_dat = "data/MyEBirdData.csv",
+  dir_img = "plots/"
+)
 ```
 
-You can also set up a list with multiple locations and pass them to
-yardlistr one by one.
+Yardlistr respects the global ggplot2 theme as much as possible. Colours
+are taken directly from the theme and can be changed by setting `ink`,
+`accent`, and `palette.colour.continuous`.
 
 ``` r
 
-dir_input <- "./dir_data"
-dir_output <- "./dir_plots"
-
-list_locations <- c(
-  "My yard",
-  "My friend's yard",
-  "My local hotspot"
-)
-
-list_locations |> purrr::walk(
-  \(location) yardlistr::yardlistr(location, dir_input, dir_output)
+ggplot2::theme_light(ink = "#c83f4c") |> ggplot2::set_theme()
+ggplot2::update_theme(
+  palette.colour.continuous = scales::pal_grey(start = 0.9, end = 0.1)
 )
 ```
 
@@ -92,4 +97,4 @@ plots can look more or less similar.
 The time of day plot shows the distribution of checklists throughout the
 day.
 
-![](location_lists_time.png)
+![](location_time-of-day.png)
