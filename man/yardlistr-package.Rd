@@ -5,6 +5,8 @@
 \alias{yardlistr-package}
 \title{yardlistr: Generate Summary Plots from eBird Data}
 \description{
+\if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
+
 The yardlistr package loads your personal eBird data from a csv file, processes checklists from a user-specified list of locations and generates a variety of plots for each location.
 }
 \seealso{
@@ -18,6 +20,11 @@ Useful links:
 }
 \author{
 \strong{Maintainer}: Gleb G. Ebert \email{dev@gl-eb.me} (\href{https://orcid.org/0000-0002-7734-3824}{ORCID}) [copyright holder]
+
+Authors:
+\itemize{
+  \item Gleb G. Ebert \email{dev@gl-eb.me} (\href{https://orcid.org/0000-0002-7734-3824}{ORCID}) [copyright holder]
+}
 
 }
 \keyword{internal}

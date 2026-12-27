@@ -4,25 +4,47 @@
 \alias{yardlistr}
 \title{Main yardlistr functions for reading, analysing and plotting eBird data}
 \usage{
-yardlistr(location, dir_dat, dir_img)
+yardlistr(
+  locations = NULL,
+  file_dat = NULL,
+  dir_dat = NULL,
+  dir_img = fs::path("plots"),
+  suggest = TRUE
+)
 }
 \arguments{
-\item{location}{(character) Name of location as it appears in eBird data}
+\item{locations}{(character, list) Character vector or list of locations
+to be processed. If named, names will be used in plots instead of the strings
+found in the data.
 
-\item{dir_dat}{(character) Relative or absolute path to directory containing
-eBird data}
+If no locations are provided, yardlistr will automatically select
+the top three most frequented locations from data for analysis.}
+
+\item{file_dat, dir_dat}{(character) Path to csv file exported from eBird or
+folder containing at least one such file.
+
+Either \code{file_dat} or \code{dir_dat} have to be provided.
+The former takes takes precedence over the latter if both arguments are set.}
 
 \item{dir_img}{(character) Relative or absolute path to directory to which
 plots should be saved}
+
+\item{suggest}{(logical) Print table of 10 most frequented locations
+as suggestion for analysis}
 }
 \value{
-A list containing the tibbles used to generate plots
+A list containing the tibbles used to generate plots for
+each location
 }
 \description{
 Main yardlistr functions for reading, analysing and plotting eBird data
 }
 \examples{
 \dontrun{
-  yardlistr("My Location", "./Data", "./Plots")
+  yardlistr(
+    locations = "My Location",
+    dir_dat = "./Data",
+    dir_img = "./Plots"
+  )
 }
 }

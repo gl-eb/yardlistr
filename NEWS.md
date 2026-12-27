@@ -1,3 +1,16 @@
+# yardlistr 0.4.0
+
+- Rewrite of `yardlistr::yardlistr()`
+  - `locations` can now be a list or vector of location names. If named, names are used in output
+  - The path to a data file can now be passed directly using `file_dat` instead of a directory using `dir_dat`
+  - Suggest
+- Plotting
+  - Use ggplot2 ≥ 4.0.0
+  - Change how species names are printed on plot axes
+  - Use colours from global ggplot2 theme
+  - Improve plot dimensions and style
+  - Fix time of day histogram
+
 # yardlistr 0.3.1
 
 - Require ggplot2 3.5.2 (or lower) until `yardlistr` is compatible with ggplot2 >= 4.0.0

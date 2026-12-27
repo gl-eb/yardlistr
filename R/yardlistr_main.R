@@ -1,45 +1,148 @@
 #' Main yardlistr functions for reading, analysing and plotting eBird data
 #'
-#' @param location (character) Name of location as it appears in eBird data
-#' @param dir_dat (character) Relative or absolute path to directory containing
-#' eBird data
+#' @param locations (character, list) Character vector or list of locations
+#' to be processed. If named, names will be used in plots instead of the strings
+#' found in the data.
+#'
+#' If no locations are provided, yardlistr will automatically select
+#' the top three most frequented locations from data for analysis.
+#' @param file_dat,dir_dat (character) Path to csv file exported from eBird or
+#' folder containing at least one such file.
+#'
+#' Either `file_dat` or `dir_dat` have to be provided.
+#' The former takes takes precedence over the latter if both arguments are set.
 #' @param dir_img (character) Relative or absolute path to directory to which
 #' plots should be saved
+#' @param suggest (logical) Print table of 10 most frequented locations
+#' as suggestion for analysis
 #'
-#' @return A list containing the tibbles used to generate plots
+#' @return A list containing the tibbles used to generate plots for
+#' each location
 #' @export
 #'
 #' @examples
 #' \dontrun{
-#'   yardlistr("My Location", "./Data", "./Plots")
+#'   yardlistr(
+#'     locations = "My Location",
+#'     dir_dat = "./Data",
+#'     dir_img = "./Plots"
+#'   )
 #' }
-yardlistr <- function(location, dir_dat, dir_img) {
-  # file system -------------------------------------------------------------
+yardlistr <- function(
+  locations = NULL,
+  file_dat = NULL,
+  dir_dat = NULL,
+  dir_img = fs::path("plots"),
+  suggest = TRUE
+) {
+  if (!rlang::is_character(locations) && !rlang::is_list(locations)) {
+    cli::cli_abort(c(
+      "!" = "{.arg locations} has to be of class {.cls list} or {.cls character}",
+      "x" = "You provided {.cls {class(locations)}}"
+    ))
+  }
+  if (!rlang::is_logical(suggest)) {
+    cli::cli_abort(c(
+      "!" = "{.arg suggest} has to be {.cls logical}",
+      "x" = "You provided {.cls {class(suggest)}"
+    ))
+  }
 
-  # set data directories
-  dir_dat <- dir_dat |> fs::as_fs_path()
+  # select file for data import
+  if (rlang::is_null(file_dat)) {
+    if (rlang::is_null(dir_dat)) {
+      cli::cli_abort(c(
+        "x" = "Either {.arg file_dat} or {arg. dir_dat} have to be set."
+      ))
+    } else {
+      dir_dat <- dir_dat |> fs::as_fs_path()
+      if (!(fs::dir_exists(dir_dat))) {
+        cli::cli_abort(c(
+          "x" = "Input directory does not exist: {.file {dir_dat}}"
+        ))
+      }
+      file_dat <- fs::dir_ls(dir_dat, type = "file", glob = "*.csv") |>
+        utils::tail(n = 1)
+    }
+  } else {
+    file_dat <- file_dat |> fs::as_fs_path()
+  }
+
+  # create output directory if necessary
   dir_img <- dir_img |> fs::as_fs_path()
-
-  # check file paths
-  check_dir_exists(dir_dat)
   if (!fs::dir_exists(dir_img)) {
     fs::dir_create(dir_img)
   }
 
-  # select file for data import
-  file_data <- select_file(dir_dat)
+  # import ebird data
+  dat_ebird <- file_dat |>
+    readr::read_csv(show_col_types = FALSE) |>
+    clean_ebird_data() |>
+    suppressWarnings()
 
+  # print most frequented locations and select them for analysis
+  # if user doesn not provide locations
+  if (suggest || rlang::is_null(locations)) {
+    dat_suggestions <- dat_ebird |>
+      filter(.data$complete) |>
+      dplyr::distinct(.data$location, .data$datetime) |>
+      dplyr::count(.data$location, name = "checklists") |>
+      dplyr::arrange(-.data$checklists) |>
+      filter(.data$checklists >= 20) |>
+      utils::head(10)
+
+    cli::cli_rule(left = "{.pkg yardlistr} suggestions")
+    print(dat_suggestions)
+
+    if (rlang::is_null(locations)) {
+      cli::cli_inform(c(
+        "!" = paste(
+          "Analysing top three most frequented locations",
+          "because no locations were provided."
+        )
+      ))
+      locations <- dat_suggestions |>
+        utils::head(3) |>
+        dplyr::pull(.data$location)
+    }
+  }
+
+  cli::cli_rule(left = "{.pkg yardlistr} analysis")
+
+  # loop through locations and run analysis pipeline on them one by one
+  lst_data <- locations |>
+    purrr::map(\(loc) dat_ebird |> filter(.data$location == loc)) |>
+    purrr::imap(
+      \(dat, name) {
+        process_yardlist(
+          dat_location = dat,
+          location = name,
+          dir_img = dir_img
+        )
+      }
+    )
+}
+
+#' Process a single location from the eBird export file
+#'
+#' @param dat_location (data.table) Table containing cleaned eBird data
+#' for a single location
+#' @param location A string containing the exact name of the location
+#' @param dir_img (character) Relative or absolute path to directory to which
+#' plots should be saved
+#'
+#' @return A list containing the tibbles used to generate individual plots
+#'
+#' @keywords internal
+process_yardlist <- function(dat_location, location, dir_img) {
   # basic data wrangling ----------------------------------------------------
 
-  # import and clean ebird data
-  dat <- clean_ebird_data(file_data, location)
-
-  # inform user about data import and analysis
-  cli::cli_alert_success("Imported Data from {.file {file_data}}")
-  cli::cli_alert_info("Analyzing data for {.strong {location}}")
+  if (length(dat_location$location) == 0) {
+    cli::cli_abort("Location {.val {location}} not found in eBird data")
+  }
 
   # list of unique checklist
-  checklists <- dat |>
+  checklists <- dat_location |>
     select("datetime", "complete") |>
     dplyr::distinct()
   complete <- checklists |>
@@ -63,7 +166,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
   # loop through checklists and calculate number of new species
   for (i in seq_len(dim(checklists)[1])) {
     # get list of species' at current timepoint
-    current_species <- dat |>
+    current_species <- dat_location |>
       filter(.data$datetime == tibble::deframe(checklists[i, "datetime"])) |>
       select(c("species", "taxon")) |>
       dplyr::distinct()
@@ -95,7 +198,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
     tidyr::unite("month_tetrad", c("month", "tetrad"), remove = FALSE)
 
   # count checklists for each timeunit
-  checklists_per_timeunit <- dat |>
+  checklists_per_timeunit <- dat_location |>
     select("datetime", "month_tetrad") |>
     dplyr::group_by(.data$month_tetrad) |>
     dplyr::distinct() |>
@@ -118,7 +221,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
       values_from = "frequency"
     ) |>
     tibble::add_column(
-      species = c("Checklists"),
+      species = c("**Checklists**"),
       taxon = c(0)
     ) |>
     dplyr::relocate(
@@ -141,7 +244,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
   # loop through all timeunits and tally bird sightings
   for (i in seq_along(timeunits$month_tetrad)) {
     # filter out current timeunits's data
-    dat_timeunit <- dat |>
+    dat_timeunit <- dat_location |>
       filter(
         .data$month_tetrad == tibble::deframe(timeunits[i, "month_tetrad"])
       )
@@ -149,7 +252,9 @@ yardlistr <- function(location, dir_dat, dir_img) {
     # count number of checklists during timeunit
     n_checklists <- dat_timeunit |>
       select("datetime") |>
-      unique_values() |>
+      dplyr::distinct() |>
+      tibble::deframe() |>
+      sort() |>
       length()
 
     # normalize species frequency to checklist number
@@ -197,7 +302,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
   # frequency ranking -------------------------------------------------------
 
   # get overall frequency
-  frequency_year <- dat |>
+  frequency_year <- dat_location |>
     filter(complete == 1) |>
     dplyr::count(.data$species, .data$taxon) |>
     dplyr::full_join(yardlist, by = dplyr::join_by("species", "taxon")) |>
@@ -214,20 +319,35 @@ yardlistr <- function(location, dir_dat, dir_img) {
 
   # plotting parameters -----------------------------------------------------
 
-  # custom color for plot elements
-  clr <- viridisLite::mako(1, begin = 0.7)
-
   # define common theme used for all plots if user has not set global theme
   no_theme_set <- all.equal(ggplot2::theme_get(), ggplot2::theme_grey())
-  if (is.logical(no_theme_set) & isTRUE(no_theme_set)) {
+  if (is.logical(no_theme_set) && isTRUE(no_theme_set)) {
     ggplot2::theme_light(13) |> ggplot2::theme_set()
   }
 
-  # get text color from theme
-  clr_text <- ggplot2::theme_get() |> purrr::pluck("axis.text", "colour")
+  # get colors from theme
+  plot_theme <- ggplot2::theme_get()
+  clr_text <- purrr::pluck(plot_theme, "axis.text", "colour")
+  clr_axes <- purrr::pluck(plot_theme, "panel.border", "colour")
 
-  # height of plot upon export scales with number of species
-  plot_height <- max(10, round(dim(yardlist)[1] / 10) * 5)
+  # get continuous coulour palette from theme
+  plt <- purrr::pluck(plot_theme, "palette.colour.continuous")
+  if (rlang::is_function(plt)) {
+    clrs <- plt(255)
+  } else {
+    clrs <- plt
+  }
+
+  # plot dimensions in pixels, some of which scale with data
+  plot_height <- 1500
+  plot_height_species <- 330 + 50 * nrow(yardlist)
+  plot_width <- 2400
+  max_label_length <- yardlist |>
+    dplyr::pull(.data$species) |>
+    as.character() |>
+    stringr::str_length() |>
+    max()
+  plot_width_species <- max_label_length * 24
 
   # short location name for file names
   location_short <- stringr::str_split(location, stringr::boundary("word")) |>
@@ -237,7 +357,10 @@ yardlistr <- function(location, dir_dat, dir_img) {
 
   plot_count_time <- yardcount |>
     ggplot2::ggplot(aes(x = .data$datetime, y = .data$species_num)) +
-    ggplot2::geom_step(linewidth = 1, color = clr) +
+    ggplot2::geom_step(
+      aes(colour = ggplot2::from_theme(accent)),
+      linewidth = 1
+    ) +
     ggplot2::scale_y_continuous(
       breaks = glebrt::breaks_limits(yardcount$species_num)
     ) +
@@ -247,6 +370,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
       y = "Species"
     ) +
     ggplot2::theme(
+      panel.grid = ggplot2::element_line(colour = "#ebebeb"),
       panel.grid.minor = element_blank()
     )
   ggplot2::ggsave(
@@ -257,15 +381,18 @@ yardlistr <- function(location, dir_dat, dir_img) {
     ),
     plot = plot_count_time,
     device = ragg::agg_png,
-    width = 20,
-    height = 12.5,
-    units = "cm",
+    width = plot_width,
+    height = plot_height,
+    units = "px",
     dpi = 300
   )
 
   plot_count_lists <- yardcount |>
     ggplot2::ggplot(aes(x = .data$observation, y = .data$species_num)) +
-    ggplot2::geom_step(linewidth = 1, color = clr) +
+    ggplot2::geom_step(
+      aes(colour = ggplot2::from_theme(accent)),
+      linewidth = 1
+    ) +
     ggplot2::scale_x_continuous(
       breaks = glebrt::breaks_limits(c(0, yardcount$observation))
     ) +
@@ -288,9 +415,9 @@ yardlistr <- function(location, dir_dat, dir_img) {
     ),
     plot = plot_count_lists,
     device = ragg::agg_png,
-    width = 20,
-    height = 12.5,
-    units = "cm",
+    width = plot_width,
+    height = plot_height,
+    units = "px",
     dpi = 300
   )
 
@@ -299,27 +426,35 @@ yardlistr <- function(location, dir_dat, dir_img) {
     ggplot2::ggplot(aes(x = .data$time)) +
     ggplot2::stat_bin(
       geom = "bar",
-      boundary = lubridate::hms("00:00:00"),
+      boundary = 0,
       closed = "left",
-      binwidth = lubridate::hours(1),
-      fill = clr,
+      binwidth = 3600,
       color = "grey13"
     ) +
     ggplot2::scale_x_time(
       limits = c(lubridate::hms("00:00:00"), lubridate::hms("24:00:00")),
-      breaks = scales::breaks_width("4 hours"),
+      date_breaks = "4 hours",
+      date_minor_breaks = "2 hours",
       labels = scales::label_time(format = "%H:%M"),
-      expand = ggplot2::expansion(mult = 0.02)
+      expand = ggplot2::expansion(mult = 0.02),
+      guide = ggplot2::guide_axis(minor.ticks = TRUE)
     ) +
     ggplot2::scale_y_continuous(
-      expand = ggplot2::expansion(mult = c(0, 0.05))
+      expand = ggplot2::expansion(mult = c(0, 0.05)),
+      guide = ggplot2::guide_axis(minor.ticks = TRUE)
     ) +
     ggplot2::labs(
       x = "Time of Day",
-      y = "Checklists"
+      y = "Checklists",
+      title = paste0("Checklist times at ", location)
     ) +
     ggplot2::theme(
-      panel.grid.major.x = element_blank()
+      panel.border = ggplot2::element_blank(),
+      panel.grid = ggplot2::element_blank(),
+      axis.line = ggplot2::element_line(
+        colour = clr_axes,
+        linewidth = ggplot2::rel(0.6)
+      )
     )
   ggplot2::ggsave(
     filename = fs::path(
@@ -329,9 +464,9 @@ yardlistr <- function(location, dir_dat, dir_img) {
     ),
     plot = plot_time_of_day,
     device = ragg::agg_png,
-    width = 20,
-    height = 12.5,
-    units = "cm",
+    width = plot_width,
+    height = plot_height,
+    units = "px",
     dpi = 300
   )
 
@@ -352,11 +487,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
     ggplot2::geom_raster() +
     ggplot2::scale_x_continuous(expand = c(0, 0)) +
     ggplot2::scale_y_discrete(expand = c(0, 0)) +
-    ggplot2::scale_fill_viridis_c(
-      option = "mako",
-      na.value = "#00000000",
-      direction = -1
-    ) +
+    ggplot2::scale_fill_gradientn(colours = clrs, na.value = "transparent") +
     ggplot2::labs(
       x = "Tetrad",
       fill = "Frequency",
@@ -376,7 +507,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
       ),
       legend.position = "right",
       axis.ticks = element_blank(),
-      axis.text = ggplot2::element_text(color = clr_text),
+      axis.text.y = ggtext::element_markdown(colour = clr_text),
       axis.text.x = element_blank(),
       axis.title = element_blank()
     )
@@ -388,9 +519,9 @@ yardlistr <- function(location, dir_dat, dir_img) {
     ),
     plot = plot_heatmap,
     device = ragg::agg_png,
-    width = 25,
-    height = plot_height,
-    units = "cm",
+    width = 1600 + plot_width_species,
+    height = plot_height_species,
+    units = "px",
     dpi = 300
   )
 
@@ -407,7 +538,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
       labels = scales::percent,
       expand = ggplot2::expansion(mult = c(0, 0.05))
     ) +
-    ggplot2::geom_col(fill = clr) +
+    ggplot2::geom_col() +
     ggplot2::geom_text(
       aes(label = scales::label_percent(accuracy = 0.01)(.data$frequency)),
       nudge_x = 0.1,
@@ -422,6 +553,7 @@ yardlistr <- function(location, dir_dat, dir_img) {
       plot.subtitle = ggplot2::element_text(hjust = 1),
       panel.grid = element_blank(),
       axis.title = element_blank(),
+      axis.text.y = ggtext::element_markdown(colour = clr_text),
       axis.ticks.y = element_blank()
     )
   ggplot2::ggsave(
@@ -432,13 +564,14 @@ yardlistr <- function(location, dir_dat, dir_img) {
     ),
     plot = plot_frequency,
     device = ragg::agg_png,
-    width = 20,
-    height = plot_height,
-    units = "cm",
+    width = 1300 + plot_width_species,
+    height = plot_height_species,
+    units = "px",
     dpi = 300
   )
 
-  cli::cli_alert_success("Saved plots to {.file {dir_img}}")
+  # inform user about data import and analysis
+  cli::cli_alert_success("Analysed data for {.strong {location}}")
 
   # return tibbles used for plotting
   list_plot_data <- list(
