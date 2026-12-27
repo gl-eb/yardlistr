@@ -1,4 +1,4 @@
-# yardlistr (development version)
+# yardlistr 0.4.0
 
 - Rewrite of `yardlistr::yardlistr()`
   - `locations` can now be a list or vector of location names. If named, names are used in output
