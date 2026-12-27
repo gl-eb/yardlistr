@@ -325,9 +325,10 @@ process_yardlist <- function(dat_location, location, dir_img) {
     ggplot2::theme_light(13) |> ggplot2::theme_set()
   }
 
-  # get text color from theme
+  # get colors from theme
   plot_theme <- ggplot2::theme_get()
   clr_text <- purrr::pluck(plot_theme, "axis.text", "colour")
+  clr_axes <- purrr::pluck(plot_theme, "panel.border", "colour")
 
   # get continuous coulour palette from theme
   plt <- purrr::pluck(plot_theme, "palette.colour.continuous")
@@ -369,6 +370,7 @@ process_yardlist <- function(dat_location, location, dir_img) {
       y = "Species"
     ) +
     ggplot2::theme(
+      panel.grid = ggplot2::element_line(colour = "#ebebeb"),
       panel.grid.minor = element_blank()
     )
   ggplot2::ggsave(
@@ -431,19 +433,28 @@ process_yardlist <- function(dat_location, location, dir_img) {
     ) +
     ggplot2::scale_x_time(
       limits = c(lubridate::hms("00:00:00"), lubridate::hms("24:00:00")),
-      breaks = scales::breaks_width("4 hours"),
+      date_breaks = "4 hours",
+      date_minor_breaks = "2 hours",
       labels = scales::label_time(format = "%H:%M"),
-      expand = ggplot2::expansion(mult = 0.02)
+      expand = ggplot2::expansion(mult = 0.02),
+      guide = ggplot2::guide_axis(minor.ticks = TRUE)
     ) +
     ggplot2::scale_y_continuous(
-      expand = ggplot2::expansion(mult = c(0, 0.05))
+      expand = ggplot2::expansion(mult = c(0, 0.05)),
+      guide = ggplot2::guide_axis(minor.ticks = TRUE)
     ) +
     ggplot2::labs(
       x = "Time of Day",
-      y = "Checklists"
+      y = "Checklists",
+      title = paste0("Checklist times at ", location)
     ) +
     ggplot2::theme(
-      panel.grid.major.x = element_blank()
+      panel.border = ggplot2::element_blank(),
+      panel.grid = ggplot2::element_blank(),
+      axis.line = ggplot2::element_line(
+        colour = clr_axes,
+        linewidth = ggplot2::rel(0.6)
+      )
     )
   ggplot2::ggsave(
     filename = fs::path(

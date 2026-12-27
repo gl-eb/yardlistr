@@ -8,7 +8,7 @@
   - Use ggplot2 ≥ 4.0.0
   - Change how species names are printed on plot axes
   - Use colours from global ggplot2 theme
-  - Improve how plot dimensions are determined
+  - Improve plot dimensions and style
   - Fix time of day histogram
 
 # yardlistr 0.3.1
