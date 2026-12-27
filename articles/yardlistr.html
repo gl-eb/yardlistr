@@ -65,22 +65,19 @@
       <img src="../logo.svg" class="logo" alt=""><h1>Using yardlistr</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/gl-eb/yardlistr/blob/main/vignettes/yardlistr.Rmd" class="external-link"><code>vignettes/yardlistr.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/gl-eb/yardlistr/blob/0.4.0/vignettes/yardlistr.Rmd" class="external-link"><code>vignettes/yardlistr.Rmd</code></a></small>
       <div class="d-none name"><code>yardlistr.Rmd</code></div>
     </div>
 
     
     
 <div class="section level2">
-<h2 id="ebird-data">eBird Data<a class="anchor" aria-label="anchor" href="#ebird-data"></a>
+<h2 id="file-organization">File Organization<a class="anchor" aria-label="anchor" href="#file-organization"></a>
 </h2>
 <p>First of all, you will need to <a href="https://ebird.org/downloadMyData" class="external-link">export your eBird data</a>. You
-will receive an email with a zip file, which contains your data in a
-comma-separated file (.csv).</p>
-<p>You can either directly point <code><a href="../reference/yardlistr.html">yardlistr::yardlistr()</a></code> to
-the <code>csv</code> file using the <code>file_dat</code> argument, or
-the last .csv file in the provided data directory (<code>dir_dat</code>)
-in ascending alphanumeric order will be chosen.</p>
+will receive an email with a zip file. When extracted, your data will be
+in comma-separated format (.csv). Yardlistr will always choose the last
+.csv file in the data directory in ascending alphanumeric order.</p>
 <p>This example illustrates file selection. Say you have the following
 three files in your data directory:</p>
 <pre><code>2022-08-02_ebird.csv
@@ -93,28 +90,26 @@ yardlistr.</p>
 <div class="section level2">
 <h2 id="plotting-data">Plotting Data<a class="anchor" aria-label="anchor" href="#plotting-data"></a>
 </h2>
-<p>Once your data is in place, you can run yardlistr. The location name
-must be exactly the same as on eBird, but if your location vector or
-list has names, those will be used to refer to locations in plots.</p>
+<p>Once your folder structure is set up, you can run yardlistr. The
+location name must be exactly the same as on eBird.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/gl-eb/yardlistr" class="external-link">yardlistr</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/yardlistr.html">yardlistr</a></span><span class="op">(</span></span>
-<span>  locations <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>     <span class="st">"Gleb's Yard"</span> <span class="op">=</span> <span class="st">"My Yard, City"</span>,</span>
-<span>     <span class="st">"Gleb's Local Park"</span> <span class="op">=</span> <span class="st">"Local Park, City"</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  file_dat <span class="op">=</span> <span class="st">"data/MyEBirdData.csv"</span>,</span>
-<span>  dir_img <span class="op">=</span> <span class="st">"plots/"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>Yardlistr respects the global ggplot2 theme as much as possible.
-Colours are taken directly from the theme and can be changed by setting
-<code>ink</code>, <code>accent</code>, and
-<code>palette.colour.continuous</code>.</p>
+<span><span class="fu"><a href="../reference/yardlistr.html">yardlistr</a></span><span class="op">(</span><span class="st">"My Location"</span>, <span class="st">"path/to/data_directory"</span>, <span class="st">"path/to/output_directory"</span><span class="op">)</span></span></code></pre></div>
+<p>You can also set up a list with multiple locations and pass them to
+yardlistr one by one.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_light</a></span><span class="op">(</span>ink <span class="op">=</span> <span class="st">"#c83f4c"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/get_theme.html" class="external-link">set_theme</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/get_theme.html" class="external-link">update_theme</a></span><span class="op">(</span></span>
-<span>  palette.colour.continuous <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="fu"><a href="https://scales.r-lib.org/reference/pal_grey.html" class="external-link">pal_grey</a></span><span class="op">(</span>start <span class="op">=</span> <span class="fl">0.9</span>, end <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">dir_input</span> <span class="op">&lt;-</span> <span class="st">"./dir_data"</span></span>
+<span><span class="va">dir_output</span> <span class="op">&lt;-</span> <span class="st">"./dir_plots"</span></span>
+<span></span>
+<span><span class="va">list_locations</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"My yard"</span>,</span>
+<span>  <span class="st">"My friend's yard"</span>,</span>
+<span>  <span class="st">"My local hotspot"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">list_locations</span> <span class="op">|&gt;</span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">walk</a></span><span class="op">(</span></span>
+<span>  \<span class="op">(</span><span class="va">location</span><span class="op">)</span> <span class="fu">yardlistr</span><span class="fu">::</span><span class="fu"><a href="../reference/yardlistr.html">yardlistr</a></span><span class="op">(</span><span class="va">location</span>, <span class="va">dir_input</span>, <span class="va">dir_output</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="species-frequency">Species frequency<a class="anchor" aria-label="anchor" href="#species-frequency"></a>
@@ -159,7 +154,7 @@ two plots can look more or less similar.</p>
 </h3>
 <p>The time of day plot shows the distribution of checklists throughout
 the day.</p>
-<p><img src="location_time-of-day.png" class="r-plt" alt="" width="100%"></p>
+<p><img src="location_lists_time.png" class="r-plt" alt="" width="100%"></p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
