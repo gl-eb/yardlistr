@@ -35,7 +35,11 @@ yardlistr <- function(
   dir_img = fs::path("plots"),
   suggest = TRUE
 ) {
-  if (!rlang::is_character(locations) && !rlang::is_list(locations)) {
+  if (
+    !rlang::is_null(locations) &&
+      !rlang::is_character(locations) &&
+      !rlang::is_list(locations)
+  ) {
     cli::cli_abort(c(
       "!" = "{.arg locations} has to be of class {.cls list} or {.cls character}",
       "x" = "You provided {.cls {class(locations)}}"
@@ -44,7 +48,7 @@ yardlistr <- function(
   if (!rlang::is_logical(suggest)) {
     cli::cli_abort(c(
       "!" = "{.arg suggest} has to be {.cls logical}",
-      "x" = "You provided {.cls {class(suggest)}"
+      "x" = "You provided {.cls {class(suggest)}}"
     ))
   }
 
@@ -52,7 +56,7 @@ yardlistr <- function(
   if (rlang::is_null(file_dat)) {
     if (rlang::is_null(dir_dat)) {
       cli::cli_abort(c(
-        "x" = "Either {.arg file_dat} or {arg. dir_dat} have to be set."
+        "x" = "Either {.arg file_dat} or {.arg dir_dat} have to be set."
       ))
     } else {
       dir_dat <- dir_dat |> fs::as_fs_path()
@@ -330,8 +334,12 @@ process_yardlist <- function(dat_location, location, dir_img) {
   clr_text <- purrr::pluck(plot_theme, "axis.text", "colour")
   clr_axes <- purrr::pluck(plot_theme, "panel.border", "colour")
 
-  # get continuous coulour palette from theme
-  plt <- purrr::pluck(plot_theme, "palette.colour.continuous")
+  # Fall back to the light-to-dark palette from the vignette.
+  plt <- purrr::pluck(
+    plot_theme,
+    "palette.colour.continuous",
+    .default = scales::pal_grey(start = 0.9, end = 0.1)
+  )
   if (rlang::is_function(plt)) {
     clrs <- plt(255)
   } else {
@@ -352,6 +360,12 @@ process_yardlist <- function(dat_location, location, dir_img) {
   # short location name for file names
   location_short <- stringr::str_split(location, stringr::boundary("word")) |>
     purrr::pluck(1, 1)
+
+  # imap() supplies an index for unnamed locations. Keep the file name
+  # but use the location from the data for plot labels.
+  if (is.numeric(location) || !nzchar(location)) {
+    location <- dat_location$location[[1]]
+  }
 
   # plotting ----------------------------------------------------------------
 
