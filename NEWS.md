@@ -1,5 +1,7 @@
 # yardlistr (development version)
 
+- Fix cli messages
+
 # yardlistr 0.4.0
 
 - Rewrite of `yardlistr::yardlistr()`

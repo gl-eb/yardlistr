@@ -37,14 +37,17 @@ yardlistr <- function(
 ) {
   if (!rlang::is_character(locations) && !rlang::is_list(locations)) {
     cli::cli_abort(c(
-      "!" = "{.arg locations} has to be of class {.cls list} or {.cls character}",
+      "!" = paste(
+        "{.arg locations} has to be of class {.cls list}",
+        "or {.cls character}"
+      ),
       "x" = "You provided {.cls {class(locations)}}"
     ))
   }
   if (!rlang::is_logical(suggest)) {
     cli::cli_abort(c(
       "!" = "{.arg suggest} has to be {.cls logical}",
-      "x" = "You provided {.cls {class(suggest)}"
+      "x" = "You provided {.cls {class(suggest)}}"
     ))
   }
 
@@ -52,7 +55,7 @@ yardlistr <- function(
   if (rlang::is_null(file_dat)) {
     if (rlang::is_null(dir_dat)) {
       cli::cli_abort(c(
-        "x" = "Either {.arg file_dat} or {arg. dir_dat} have to be set."
+        "x" = "Either {.arg file_dat} or {.arg dir_dat} have to be set."
       ))
     } else {
       dir_dat <- dir_dat |> fs::as_fs_path()
