@@ -333,8 +333,12 @@ process_yardlist <- function(dat_location, location, dir_img) {
   clr_text <- purrr::pluck(plot_theme, "axis.text", "colour")
   clr_axes <- purrr::pluck(plot_theme, "panel.border", "colour")
 
-  # get continuous coulour palette from theme
-  plt <- purrr::pluck(plot_theme, "palette.colour.continuous")
+  # get continuous coulour palette from theme and fall back to grey palette
+  plt <- purrr::pluck(
+    plot_theme,
+    "palette.colour.continuous",
+    .default = scales::pal_grey(start = 0.9, end = 0.1)
+  )
   if (rlang::is_function(plt)) {
     clrs <- plt(255)
   } else {

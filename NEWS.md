@@ -1,5 +1,6 @@
 # yardlistr (development version)
 
+- Fall back to grey palette if none set in global ggplot2 theme
 - Fix cli messages
 
 # yardlistr 0.4.0
