@@ -4,7 +4,7 @@
 #' to be processed. If named, names will be used in plots instead of the strings
 #' found in the data.
 #'
-#' If no locations are provided, yardlistr will automatically select
+#' If no locations are provided (NULL), yardlistr will automatically select
 #' the top three most frequented locations from data for analysis.
 #' @param file_dat,dir_dat (character) Path to csv file exported from eBird or
 #' folder containing at least one such file.
@@ -35,15 +35,6 @@ yardlistr <- function(
   dir_img = fs::path("plots"),
   suggest = TRUE
 ) {
-  if (!rlang::is_character(locations) && !rlang::is_list(locations)) {
-    cli::cli_abort(c(
-      "!" = paste(
-        "{.arg locations} has to be of class {.cls list}",
-        "or {.cls character}"
-      ),
-      "x" = "You provided {.cls {class(locations)}}"
-    ))
-  }
   if (!rlang::is_logical(suggest)) {
     cli::cli_abort(c(
       "!" = "{.arg suggest} has to be {.cls logical}",
@@ -100,8 +91,8 @@ yardlistr <- function(
     if (rlang::is_null(locations)) {
       cli::cli_inform(c(
         "!" = paste(
-          "Analysing top three most frequented locations",
-          "because no locations were provided."
+          "Analysing up to three most frequented locations with more than",
+          "20 checklists because no locations were provided."
         )
       ))
       locations <- dat_suggestions |>
@@ -110,11 +101,28 @@ yardlistr <- function(
     }
   }
 
+  # set missing location names
+  if (is.null(names(locations))) {
+    loc_names <- character(length(locations))
+  } else {
+    loc_names <- names(locations)
+  }
+  for (i in seq_along(loc_names)) {
+    if (!nzchar(loc_names[i])) {
+      if (length(locations[[i]]) > 1) {
+        loc_names[i] <- paste("Location", i)
+      } else {
+        loc_names[i] <- locations[[i]]
+      }
+    }
+  }
+  names(locations) <- loc_names
+
   cli::cli_rule(left = "{.pkg yardlistr} analysis")
 
   # loop through locations and run analysis pipeline on them one by one
   lst_data <- locations |>
-    purrr::map(\(loc) dat_ebird |> filter(.data$location == loc)) |>
+    purrr::map(\(loc) dat_ebird |> filter(.data$location %in% loc)) |>
     purrr::imap(
       \(dat, name) {
         process_yardlist(
@@ -356,9 +364,12 @@ process_yardlist <- function(dat_location, location, dir_img) {
     max()
   plot_width_species <- max_label_length * 24
 
-  # short location name for file names
-  location_short <- stringr::str_split(location, stringr::boundary("word")) |>
-    purrr::pluck(1, 1)
+  # process location name
+  location_words <- stringr::str_split(location, stringr::boundary("word"))[[1]]
+  location_file <- location_words[1:min(3, length(location_words))] |>
+    paste(collapse = " ") |>
+    stringr::str_to_lower() |>
+    stringr::str_to_snake()
 
   # plotting ----------------------------------------------------------------
 
@@ -383,7 +394,7 @@ process_yardlist <- function(dat_location, location, dir_img) {
   ggplot2::ggsave(
     filename = fs::path(
       dir_img,
-      paste0(location_short, "_time"),
+      paste0(location_file, "_time"),
       ext = "png"
     ),
     plot = plot_count_time,
@@ -417,7 +428,7 @@ process_yardlist <- function(dat_location, location, dir_img) {
   ggplot2::ggsave(
     filename = fs::path(
       dir_img,
-      paste0(location_short, "_lists"),
+      paste0(location_file, "_lists"),
       ext = "png"
     ),
     plot = plot_count_lists,
@@ -466,7 +477,7 @@ process_yardlist <- function(dat_location, location, dir_img) {
   ggplot2::ggsave(
     filename = fs::path(
       dir_img,
-      paste0(location_short, "_time-of-day"),
+      paste0(location_file, "_time-of-day"),
       ext = "png"
     ),
     plot = plot_time_of_day,
@@ -521,7 +532,7 @@ process_yardlist <- function(dat_location, location, dir_img) {
   ggplot2::ggsave(
     filename = fs::path(
       dir_img,
-      paste0(location_short, "_heatmap"),
+      paste0(location_file, "_heatmap"),
       ext = "png"
     ),
     plot = plot_heatmap,
@@ -566,7 +577,7 @@ process_yardlist <- function(dat_location, location, dir_img) {
   ggplot2::ggsave(
     filename = fs::path(
       dir_img,
-      paste0(location_short, "_frequency"),
+      paste0(location_file, "_frequency"),
       ext = "png"
     ),
     plot = plot_frequency,

@@ -17,7 +17,7 @@ yardlistr(
 to be processed. If named, names will be used in plots instead of the strings
 found in the data.
 
-If no locations are provided, yardlistr will automatically select
+If no locations are provided (NULL), yardlistr will automatically select
 the top three most frequented locations from data for analysis.}
 
 \item{file_dat, dir_dat}{(character) Path to csv file exported from eBird or

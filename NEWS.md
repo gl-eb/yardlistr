@@ -1,5 +1,9 @@
 # yardlistr (development version)
 
+- Allow analysing multiple eBird locations as one (e.g. garden and front yard)
+- Improve handling of location names
+  - Label unnamed locations
+  - Include first three words of location name in output file names
 - Fall back to grey palette if none set in global ggplot2 theme
 - Fix cli messages
 
