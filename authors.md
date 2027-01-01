@@ -8,15 +8,15 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/gl-eb/yardlistr/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/gl-eb/yardlistr/blob/0.5.0/DESCRIPTION)
 
-Ebert G (2026). *yardlistr: Generate Summary Plots from eBird Data*. R
-package version 0.4.0, <https://github.com/gl-eb/yardlistr>.
+Ebert G (2027). *yardlistr: Generate Summary Plots from eBird Data*. R
+package version 0.5.0, <https://github.com/gl-eb/yardlistr>.
 
     @Manual{,
       title = {yardlistr: Generate Summary Plots from eBird Data},
       author = {Gleb G. Ebert},
-      year = {2026},
-      note = {R package version 0.4.0},
+      year = {2027},
+      note = {R package version 0.5.0},
       url = {https://github.com/gl-eb/yardlistr},
     }
